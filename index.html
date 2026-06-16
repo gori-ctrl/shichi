@@ -1,0 +1,95 @@
+import tkinter as tk
+import random
+from tkinter import messagebox
+
+# ==========================================
+# 1. データ構造の定義 (Model)
+# ==========================================
+SUITS = ["Spade", "Heart", "Diamond", "Club"]
+SUIT_SYMBOLS = {"Spade": "♠", "Heart": "♥", "Diamond": "♦", "Club": "♣"}
+SUIT_COLORS = {"Spade": "black", "Heart": "red", "Diamond": "red", "Club": "black"}
+
+class Card:
+    def __init__(self, suit, number):
+        self.suit = suit      # "Spade", "Heart", etc.
+        self.number = number  # 1 ~ 13
+
+    def __repr__(self):
+        return f"{SUIT_SYMBOLS[self.suit]}{self.number}"
+
+class SevensGame:
+    def __init__(self):
+        # 52枚のカードを生成してシャッフル
+        self.deck = [Card(suit, num) for suit in SUITS for num in range(1, 14)]
+        random.shuffle(self.deck)
+        
+        # プレイヤーとCPUの初期化 (計4人)
+        self.players = {
+            0: {"name": "あなた (Player)", "hand": []},
+            1: {"name": "CPU 1", "hand": []},
+            2: {"name": "CPU 2", "hand": []},
+            3: {"name": "CPU 3", "hand": []}
+        }
+        
+        # 場の状態管理 (スートごとに1~13のカードが置かれているか True/False)
+        self.field = {suit: {num: False for num in range(1, 14)} for suit in SUITS}
+        
+        # パスの回数管理
+        self.pass_counts = {i: 0 for i in range(4)}
+        self.current_turn = 0
+        
+        self.deal_cards()
+
+    def deal_cards(self):
+        # 4人にカードを均等に配る
+        for i, card in enumerate(self.deck):
+            player_id = i % 4
+            # 7は最初から場に出す
+            if card.number == 7:
+                self.field[card.suit][7] = True
+            else:
+                self.players[player_id]["hand"].append(card)
+        
+        # プレイヤーの手札を数字順にソート
+        for player_id in self.players:
+            self.players[player_id]["hand"].sort(key=lambda c: (SUITS.index(c.suit), c.number))
+
+    def is_playable(self, card):
+        # そのカードが場に出せるか判定 (隣の数字がTrue、または7の場合)
+        if card.number == 7:
+            return True
+        if card.number > 1 and self.field[card.suit][card.number - 1]:
+            return True
+        if card.number < 13 and self.field[card.suit][card.number + 1]:
+            return True
+        return False
+
+# ==========================================
+# 2. 画面表示の定義 (View / Controller)
+# ==========================================
+class SevensGUI:
+    def __init__(self, root, game):
+        self.root = root
+        self.root.title("Python 七並べ")
+        self.root.geometry("1000x700")
+        self.root.configure(bg="#2e7d32") # トランプ台のような緑色の背景
+        
+        self.game = game
+        
+        # 画面の各エリアを作成
+        self.create_field_area()
+        self.create_hand_area()
+        self.create_status_area()
+        
+        # 初回の描画更新
+        self.update_display()
+
+    def create_field_area(self):
+        # 「場」を表示するフレーム
+        self.field_frame = tk.LabelFrame(self.root, text=" ーー 場 (フィールド) ーー ", bg="#2e7d32", fg="white", font=("Arial", 12, "bold"))
+        self.field_frame.pack(padx=20, pady=20, fill="both", expand=True)
+        
+        # スートごとにグリッドでカードを配置するラベルを用意
+        self.field_labels = {}
+        for row, suit in enumerate(SUITS):
+            self.field
